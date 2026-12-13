@@ -1,6 +1,6 @@
 name: flutter_fcm_notifications
 description: A production-ready Flutter plugin for Firebase Cloud Messaging with beautiful UI and customizable notifications management.
-version: 1.0.0
+version: 1.0.1
 homepage: https://github.com/ulililzam/flutter_fcm_notifications
 repository: https://github.com/ulililzam/flutter_fcm_notifications
 

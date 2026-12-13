@@ -24,7 +24,8 @@ class NotificationScreen extends StatefulWidget {
 }
 
 class _NotificationScreenState extends State<NotificationScreen> {
-  late NotificationConfig _config;
+  /// The screen's own config, or the manager's when none is given.
+  NotificationConfig get _config => widget.config ?? widget.manager.config;
 
   /// 'all' or 'unread'
   String _filter = 'all';
@@ -41,8 +42,6 @@ class _NotificationScreenState extends State<NotificationScreen> {
   @override
   void initState() {
     super.initState();
-    _config = widget.config ?? const NotificationConfig();
-
     try {
       initializeDateFormatting(_config.locale, null);
     } catch (e) {

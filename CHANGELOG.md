@@ -5,6 +5,15 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.0.1] - 2026-12-14
+
+### Fixed
+- A message arriving while storage was still loading overwrote the history
+- One corrupt stored entry wiped the whole history
+- Lowering `maxNotifications` did not trim the stored list
+- `NotificationScreen` ignored the manager's config
+- Data-only messages showed the raw payload as their body
+
 ## [1.0.0] - 2024-12-02
 
 ### Added

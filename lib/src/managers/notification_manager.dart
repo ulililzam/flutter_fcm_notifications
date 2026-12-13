@@ -22,6 +22,7 @@ class NotificationManager extends ChangeNotifier {
 
   List<NotificationItem> _notifications = [];
   bool _isInitialized = false;
+  Future<void>? _initialization;
 
   SharedPreferences? _prefs;
 
@@ -45,17 +46,20 @@ class NotificationManager extends ChangeNotifier {
 
   // ─── Lifecycle ───────────────────────────────────────────────────────────
 
-  /// Loads persisted notifications from storage. Must be called once before
-  /// using any other method.
-  Future<void> initialize() async {
-    if (_isInitialized) return;
+  /// Loads persisted notifications from storage.
+  ///
+  /// Safe to call more than once. Every mutation waits for it, so a message
+  /// that arrives while storage is still loading never overwrites history.
+  Future<void> initialize() => _initialization ??= _initialize();
 
+  Future<void> _initialize() async {
     try {
       _prefs = await SharedPreferences.getInstance();
-      await _loadFromStorage();
+      _loadFromStorage();
       _isInitialized = true;
       notifyListeners();
     } catch (e, st) {
+      _initialization = null; // allow a retry
       debugPrint('[NotificationManager] initialize failed: $e\n$st');
       rethrow;
     }
@@ -65,123 +69,103 @@ class NotificationManager extends ChangeNotifier {
 
   /// Converts [message] into a [NotificationItem] and prepends it to the
   /// list. Silently ignores duplicate message IDs.
-  Future<void> addNotification(RemoteMessage message) async {
-    try {
-      // Resolve a guaranteed-non-null ID: prefer Firebase's, fall back to UUID.
-      final messageId =
-          (message.messageId?.isNotEmpty ?? false) ? message.messageId! : _uuid.v4();
+  Future<void> addNotification(RemoteMessage message) {
+    // Resolve a guaranteed-non-null ID: prefer Firebase's, fall back to UUID.
+    final messageId = (message.messageId?.isNotEmpty ?? false)
+        ? message.messageId!
+        : _uuid.v4();
+    final item = NotificationItem.fromRemoteMessage(
+      message,
+      messageId: messageId,
+      timestamp: DateTime.now(),
+    );
 
-      // Deduplicate
-      if (_notifications.any((n) => n.messageId == messageId)) return;
-
-      final item = NotificationItem.fromRemoteMessage(
-        message,
-        messageId: messageId,
-        timestamp: DateTime.now(),
-      );
-
+    return _update(() {
+      if (_notifications.any((n) => n.messageId == messageId)) return false;
       _notifications.insert(0, item);
-
-      // Enforce capacity limit
-      if (_notifications.length > config.maxNotifications) {
-        _notifications.removeLast();
-      }
-
-      await _persist();
-      notifyListeners();
-    } catch (e, st) {
-      debugPrint('[NotificationManager] addNotification failed: $e\n$st');
-      rethrow;
-    }
+      _trim();
+      return true;
+    });
   }
 
   /// Marks the notification with [messageId] as read. No-ops if not found
   /// or already read.
-  Future<void> markAsRead(String messageId) async {
-    try {
-      final index = _notifications.indexWhere((n) => n.messageId == messageId);
-      if (index == -1 || _notifications[index].isRead) return;
-
-      _notifications[index] = _notifications[index].copyWith(isRead: true);
-      await _persist();
-      notifyListeners();
-    } catch (e, st) {
-      debugPrint('[NotificationManager] markAsRead failed: $e\n$st');
-      rethrow;
-    }
-  }
+  Future<void> markAsRead(String messageId) => _update(() {
+        final index =
+            _notifications.indexWhere((n) => n.messageId == messageId);
+        if (index == -1 || _notifications[index].isRead) return false;
+        _notifications[index] = _notifications[index].copyWith(isRead: true);
+        return true;
+      });
 
   /// Marks every unread notification as read.
-  Future<void> markAllAsRead() async {
-    try {
-      bool changed = false;
-
-      for (int i = 0; i < _notifications.length; i++) {
-        if (!_notifications[i].isRead) {
-          _notifications[i] = _notifications[i].copyWith(isRead: true);
-          changed = true;
-        }
-      }
-
-      if (!changed) return;
-
-      await _persist();
-      notifyListeners();
-    } catch (e, st) {
-      debugPrint('[NotificationManager] markAllAsRead failed: $e\n$st');
-      rethrow;
-    }
-  }
+  Future<void> markAllAsRead() => _update(() {
+        if (unreadCount == 0) return false;
+        _notifications =
+            _notifications.map((n) => n.copyWith(isRead: true)).toList();
+        return true;
+      });
 
   /// Removes the notification with [messageId]. No-ops if not found.
-  Future<void> removeNotification(String messageId) async {
-    try {
-      final before = _notifications.length;
-      _notifications.removeWhere((n) => n.messageId == messageId);
-      if (_notifications.length == before) return;
-
-      await _persist();
-      notifyListeners();
-    } catch (e, st) {
-      debugPrint('[NotificationManager] removeNotification failed: $e\n$st');
-      rethrow;
-    }
-  }
+  Future<void> removeNotification(String messageId) => _update(() {
+        final before = _notifications.length;
+        _notifications.removeWhere((n) => n.messageId == messageId);
+        return _notifications.length != before;
+      });
 
   /// Deletes all notifications from memory and storage.
-  Future<void> clearAll() async {
-    try {
-      _notifications.clear();
-      await _prefs?.remove(_storageKey);
-      notifyListeners();
-    } catch (e, st) {
-      debugPrint('[NotificationManager] clearAll failed: $e\n$st');
-      rethrow;
-    }
+  Future<void> clearAll() => _update(() {
+        _notifications.clear();
+        return true;
+      });
+
+  /// Waits for storage to load, applies [change], then persists and notifies
+  /// listeners when [change] returns `true`.
+  Future<void> _update(bool Function() change) async {
+    await initialize();
+    if (!change()) return;
+    await _persist();
+    notifyListeners();
   }
 
   // ─── Persistence ─────────────────────────────────────────────────────────
 
-  Future<void> _loadFromStorage() async {
-    try {
-      final raw = _prefs?.getString(_storageKey);
-      if (raw == null) return;
+  void _loadFromStorage() {
+    final raw = _prefs?.getString(_storageKey);
+    final loaded = <NotificationItem>[];
 
-      final list = jsonDecode(raw) as List<dynamic>;
-      _notifications = list
-          .map((e) => NotificationItem.fromJson(e as Map<String, dynamic>))
-          .toList();
-    } catch (e) {
-      debugPrint('[NotificationManager] _loadFromStorage failed: $e');
-      _notifications = [];
+    if (raw != null) {
+      try {
+        for (final entry in jsonDecode(raw) as List<dynamic>) {
+          // One unreadable entry must not take the rest of the history with it.
+          try {
+            loaded.add(
+              NotificationItem.fromJson(entry as Map<String, dynamic>),
+            );
+          } catch (e) {
+            debugPrint('[NotificationManager] skipped a corrupt entry: $e');
+          }
+        }
+      } catch (e) {
+        debugPrint('[NotificationManager] stored history is unreadable: $e');
+      }
+    }
+
+    _notifications = loaded;
+    _trim();
+  }
+
+  void _trim() {
+    final max = config.maxNotifications;
+    if (_notifications.length > max) {
+      _notifications.removeRange(max, _notifications.length);
     }
   }
 
   Future<void> _persist() async {
     try {
-      final prefs = _prefs ?? await SharedPreferences.getInstance();
       final json = jsonEncode(_notifications.map((n) => n.toJson()).toList());
-      await prefs.setString(_storageKey, json);
+      await _prefs!.setString(_storageKey, json);
     } catch (e) {
       debugPrint('[NotificationManager] _persist failed: $e');
     }
@@ -195,4 +179,3 @@ class NotificationManager extends ChangeNotifier {
     super.dispose();
   }
 }
-

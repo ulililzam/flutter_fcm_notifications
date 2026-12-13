@@ -1,3 +1,7 @@
+import 'dart:convert';
+
+import 'package:firebase_messaging/firebase_messaging.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:flutter_fcm_notifications/flutter_fcm_notifications.dart';
@@ -18,6 +22,14 @@ NotificationItem makeItem({
     isRead: isRead,
   );
 }
+
+Map<String, dynamic> stored(String id) => makeItem(id: id).toJson();
+
+void seed(List<Object> entries) => SharedPreferences.setMockInitialValues(
+    {'fcm_notifications': jsonEncode(entries)});
+
+List<String> ids(NotificationManager manager) =>
+    manager.notifications.map((n) => n.messageId).toList();
 
 void main() {
   // ─── NotificationConfig ────────────────────────────────────────────────
@@ -130,13 +142,65 @@ void main() {
       manager.dispose();
     });
 
-    test('addNotification via helper adds item', () async {
+    test('addNotification stores the message once', () async {
+      final manager = NotificationManager();
+      const message = RemoteMessage(
+        messageId: 'm-1',
+        notification: RemoteNotification(title: 'T', body: 'B'),
+      );
+      await manager.addNotification(message);
+      await manager.addNotification(message);
+      expect(manager.notifications.single.title, 'T');
+      manager.dispose();
+    });
+
+    test('adding before initialize finishes keeps history', () async {
+      seed([stored('old-1'), stored('old-2')]);
+      final manager = NotificationManager();
+      await Future.wait([
+        manager.initialize(),
+        manager.addNotification(const RemoteMessage(messageId: 'new')),
+      ]);
+      expect(ids(manager), ['new', 'old-1', 'old-2']);
+      manager.dispose();
+    });
+
+    test('a corrupt entry does not wipe the rest', () async {
+      seed([stored('ok-1'), {'title': null}, stored('ok-2')]);
       final manager = NotificationManager();
       await manager.initialize();
+      expect(ids(manager), ['ok-1', 'ok-2']);
+      manager.dispose();
+    });
 
-      // RemoteMessage cannot be instantiated in unit tests without Firebase.
-      // Integration-level add is tested via the persist/reload round-trip test.
-      expect(manager.notifications, isEmpty);
+    test('lowering maxNotifications trims stored history', () async {
+      seed([for (var i = 0; i < 10; i++) stored('id-$i')]);
+      final manager = NotificationManager(
+        config: const NotificationConfig(maxNotifications: 3),
+      );
+      await manager.addNotification(const RemoteMessage(messageId: 'new'));
+      expect(ids(manager), ['new', 'id-0', 'id-1']);
+      manager.dispose();
+    });
+
+    test('data-only message never exposes the raw payload', () async {
+      final manager = NotificationManager();
+      await manager.addNotification(const RemoteMessage(
+        messageId: 'd',
+        data: {'token': 'secret', 'title': 'Sync'},
+      ));
+      expect(manager.notifications.single.title, 'Sync');
+      expect(manager.notifications.single.body, isEmpty);
+      manager.dispose();
+    });
+
+    testWidgets('screen falls back to the manager config', (tester) async {
+      final manager = NotificationManager(config: NotificationConfig.english);
+      await manager.initialize();
+      await tester.pumpWidget(
+        MaterialApp(home: NotificationScreen(manager: manager)),
+      );
+      expect(find.text('Notifications'), findsOneWidget);
       manager.dispose();
     });
 
@@ -240,22 +304,6 @@ void main() {
 
       manager.dispose();
       manager2.dispose();
-    });
-
-    test('maxNotifications limit is respected', () async {
-      SharedPreferences.setMockInitialValues({
-        'fcm_notifications':
-            '[{"title":"A","body":"","timestamp":"2025-01-01T10:00:00.000","messageId":"id-1","isRead":false,"data":null},'
-                '{"title":"B","body":"","timestamp":"2025-01-01T11:00:00.000","messageId":"id-2","isRead":false,"data":null}]',
-      });
-
-      final manager = NotificationManager(
-        config: const NotificationConfig(maxNotifications: 2),
-      );
-      await manager.initialize();
-      expect(manager.notifications.length, lessThanOrEqualTo(2));
-
-      manager.dispose();
     });
 
     test('notifications list is unmodifiable', () async {

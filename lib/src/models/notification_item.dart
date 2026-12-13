@@ -68,9 +68,11 @@ class NotificationItem {
     final android = message.notification?.android;
     final data = message.data;
     return NotificationItem(
-      title: message.notification?.title ?? 'New Message',
-      body: message.notification?.body ??
-          (data.isNotEmpty ? data.toString() : ''),
+      title: message.notification?.title ??
+          data['title']?.toString() ??
+          'New Message',
+      // Never fall back to the raw payload: it can hold internal ids/tokens.
+      body: message.notification?.body ?? data['body']?.toString() ?? '',
       timestamp: timestamp ?? DateTime.now(),
       messageId: messageId,
       isRead: isRead,
