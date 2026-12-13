@@ -159,7 +159,7 @@ void main() {
       final manager = NotificationManager();
       await Future.wait([
         manager.initialize(),
-        manager.addNotification(const RemoteMessage(messageId: 'new')),
+        manager.addNotification(const RemoteMessage(messageId: 'new', data: {'title': 'T'})),
       ]);
       expect(ids(manager), ['new', 'old-1', 'old-2']);
       manager.dispose();
@@ -178,7 +178,7 @@ void main() {
       final manager = NotificationManager(
         config: const NotificationConfig(maxNotifications: 3),
       );
-      await manager.addNotification(const RemoteMessage(messageId: 'new'));
+      await manager.addNotification(const RemoteMessage(messageId: 'new', data: {'title': 'T'}));
       expect(ids(manager), ['new', 'id-0', 'id-1']);
       manager.dispose();
     });
@@ -191,6 +191,43 @@ void main() {
       ));
       expect(manager.notifications.single.title, 'Sync');
       expect(manager.notifications.single.body, isEmpty);
+      manager.dispose();
+    });
+
+    test('silent data messages are not listed', () async {
+      final manager = NotificationManager();
+      await manager.addNotification(
+        const RemoteMessage(messageId: 's', data: {'type': 'sync'}),
+      );
+      expect(manager.notifications, isEmpty);
+      manager.dispose();
+    });
+
+    test('reload picks up entries written by another isolate', () async {
+      final manager = NotificationManager();
+      await manager.initialize();
+      var notified = 0;
+      manager.addListener(() => notified++);
+
+      seed([stored('from-background')]);
+      await manager.reload();
+
+      expect(ids(manager), ['from-background']);
+      expect(notified, 1);
+      manager.dispose();
+    });
+
+    test('a mutation does not overwrite another isolate\'s entries', () async {
+      final manager = NotificationManager();
+      await manager.initialize();
+
+      seed([stored('from-background')]);
+      await manager.addNotification(const RemoteMessage(
+        messageId: 'new',
+        notification: RemoteNotification(title: 'T'),
+      ));
+
+      expect(ids(manager), ['new', 'from-background']);
       manager.dispose();
     });
 

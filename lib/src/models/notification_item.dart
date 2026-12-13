@@ -55,6 +55,12 @@ class NotificationItem {
     this.color,
   });
 
+  /// Whether [message] has anything to show. Silent data messages do not.
+  static bool hasContent(RemoteMessage message) =>
+      message.notification != null ||
+      message.data['title'] != null ||
+      message.data['body'] != null;
+
   /// Creates a [NotificationItem] from a Firebase [RemoteMessage].
   ///
   /// [messageId] should be the Firebase message ID or a pre-generated UUID

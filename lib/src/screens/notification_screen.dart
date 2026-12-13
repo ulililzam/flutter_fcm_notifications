@@ -30,10 +30,7 @@ class _NotificationScreenState extends State<NotificationScreen> {
   /// 'all' or 'unread'
   String _filter = 'all';
 
-  Future<void> _refreshNotifications() async {
-    await Future.delayed(const Duration(seconds: 1));
-    if (mounted) setState(() {});
-  }
+  Future<void> _refreshNotifications() => widget.manager.reload();
 
   void _triggerHapticFeedback() {
     if (_config.enableHapticFeedback) HapticFeedback.lightImpact();

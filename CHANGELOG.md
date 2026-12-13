@@ -5,6 +5,22 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.1.0] - 2026-12-14
+
+### Added
+- `FcmSetupService.handleBackgroundMessage`: background messages now appear in the list
+- `NotificationManager.reload()`, also run on app resume and pull-to-refresh
+- `requestPermission` option (default `true`), so Android 13+ gets asked
+
+### Changed
+- Silent data messages (no title, no body) are no longer listed or shown
+- Minimum Flutter is 3.13
+
+### Fixed
+- Duplicate banner on iOS for foreground messages
+- Notification images never rendered on Android
+- Calling `initialize` twice duplicated listeners
+
 ## [1.0.1] - 2026-12-14
 
 ### Fixed

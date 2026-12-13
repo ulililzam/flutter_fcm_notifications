@@ -23,15 +23,25 @@ class NotificationManager extends ChangeNotifier {
   List<NotificationItem> _notifications = [];
   bool _isInitialized = false;
   Future<void>? _initialization;
+  String? _lastRaw;
 
   SharedPreferences? _prefs;
 
   static const String _storageKey = 'fcm_notifications';
   static const _uuid = Uuid();
 
+  /// Shared by all instances so that their read-modify-write cycles never
+  /// interleave.
+  static Future<void> _queue = Future<void>.value();
+
   NotificationManager({
     this.config = const NotificationConfig(),
   });
+
+  /// A manager that only differs from the default in how much it keeps.
+  @internal
+  NotificationManager.withLimit(int maxNotifications)
+      : config = NotificationConfig(maxNotifications: maxNotifications);
 
   // ─── Public getters ──────────────────────────────────────────────────────
 
@@ -67,9 +77,19 @@ class NotificationManager extends ChangeNotifier {
 
   // ─── Mutations ───────────────────────────────────────────────────────────
 
+  /// Re-reads storage, picking up messages saved by the background handler.
+  Future<void> reload() => _serialized(() async {
+        await initialize();
+        await _prefs!.reload();
+        _loadFromStorage();
+        notifyListeners();
+      });
+
   /// Converts [message] into a [NotificationItem] and prepends it to the
-  /// list. Silently ignores duplicate message IDs.
+  /// list. Ignores duplicate message IDs and silent messages (no title and
+  /// no body).
   Future<void> addNotification(RemoteMessage message) {
+    if (!NotificationItem.hasContent(message)) return Future<void>.value();
     // Resolve a guaranteed-non-null ID: prefer Firebase's, fall back to UUID.
     final messageId = (message.messageId?.isNotEmpty ?? false)
         ? message.messageId!
@@ -119,18 +139,30 @@ class NotificationManager extends ChangeNotifier {
         return true;
       });
 
-  /// Waits for storage to load, applies [change], then persists and notifies
-  /// listeners when [change] returns `true`.
-  Future<void> _update(bool Function() change) async {
-    await initialize();
-    if (!change()) return;
-    await _persist();
-    notifyListeners();
+  /// Applies [change] on top of what is currently stored (another isolate may
+  /// have written since the last read), then persists and notifies listeners.
+  Future<void> _update(bool Function() change) => _serialized(() async {
+        await initialize();
+        await _prefs!.reload();
+        final changedElsewhere = _loadFromStorage();
+        if (change()) {
+          await _persist();
+        } else if (!changedElsewhere) {
+          return;
+        }
+        notifyListeners();
+      });
+
+  static Future<void> _serialized(Future<void> Function() action) {
+    final result = _queue.then((_) => action());
+    _queue = result.catchError((_) {});
+    return result;
   }
 
   // ─── Persistence ─────────────────────────────────────────────────────────
 
-  void _loadFromStorage() {
+  /// Returns whether storage differs from what this instance last saw.
+  bool _loadFromStorage() {
     final raw = _prefs?.getString(_storageKey);
     final loaded = <NotificationItem>[];
 
@@ -153,6 +185,10 @@ class NotificationManager extends ChangeNotifier {
 
     _notifications = loaded;
     _trim();
+
+    final changed = raw != _lastRaw;
+    _lastRaw = raw;
+    return changed;
   }
 
   void _trim() {
@@ -166,6 +202,7 @@ class NotificationManager extends ChangeNotifier {
     try {
       final json = jsonEncode(_notifications.map((n) => n.toJson()).toList());
       await _prefs!.setString(_storageKey, json);
+      _lastRaw = json;
     } catch (e) {
       debugPrint('[NotificationManager] _persist failed: $e');
     }
