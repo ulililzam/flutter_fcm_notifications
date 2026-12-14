@@ -85,4 +85,4 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - shared_preferences: ^2.2.2
 - intl: ^0.19.0
 
-[1.0.0]: https://github.com/novuhq/flutter-fcm-novu/releases/tag/v1.0.0
+[1.0.0]: https://github.com/ulililzam/flutter_fcm_notifications/commit/467bbd3
