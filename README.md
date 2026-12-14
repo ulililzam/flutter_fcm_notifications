@@ -1,54 +1,53 @@
 # Flutter FCM Notifications
 
-[![Pub Version](https://img.shields.io/pub/v/flutter_fcm_notifications)](https://pub.dev/packages/flutter_fcm_notifications)
-[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](https://opensource.org/licenses/MIT)
-[![Flutter](https://img.shields.io/badge/Flutter-%E2%89%A5%203.0.0-02569B?logo=flutter)](https://flutter.dev)
+[![CI](https://github.com/ulililzam/flutter_fcm_notifications/actions/workflows/ci.yml/badge.svg)](https://github.com/ulililzam/flutter_fcm_notifications/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+[![Flutter](https://img.shields.io/badge/Flutter-%E2%89%A5%203.32-02569B?logo=flutter)](https://flutter.dev)
 
-A production-ready Flutter plugin for Firebase Cloud Messaging (FCM) with persistent storage, a beautiful iOS-inspired notification UI, and a single-call setup for Android and iOS.
+A persistent notification inbox and one-call setup for Firebase Cloud Messaging (FCM) on Android and iOS. FCM delivers a push; this package keeps it, so your users can read it later.
 
 ---
+
+<img src="doc/inbox.png" alt="Notification inbox" width="300">
 
 ## Features
 
-- **One-call setup** — `FcmSetupService.initialize()` wires up local notifications, iOS foreground options, background handler, foreground listener, and cold-start messages in one shot
-- **Persistent storage** — notifications survive app restarts via SharedPreferences
-- **iOS-inspired UI** — date-grouped list, unread indicator dot, pull-to-refresh, All/Unread filter
-- **Image support** — renders notification images inline
-- **Deep link / click action** — `onNotificationTap` callback with full notification context
-- **Full FCM payload** — extracts `imageUrl`, `clickAction`, `channelId`, `tag`, `color` automatically
-- **Theming & i18n** — built-in Indonesian, English, and Dark presets; all text and colors customizable
-- **30+ configurable properties** — tune every visual and behavioral aspect
-- **ChangeNotifier-based** — works seamlessly with Provider, Consumer, or any listener pattern
+- **One-call setup** — `FcmSetupService.initialize()` handles permission, the Android channel, foreground, background and cold-start messages
+- **Persistent inbox** — history survives restarts, including messages received in the background
+- **Ready-made UI** — date-grouped list, unread indicator, pull-to-refresh, All/Unread filter
+- **No duplicate banners** — the system banner and the local notification are never both shown
+- **Images** — inline in the list, and as big pictures in Android local notifications
+- **Deep links** — `onNotificationTap` with the full notification
+- **Theming and i18n** — Indonesian, English and dark presets; every text and color is configurable
 
 ---
 
-## Platform Support
+## Requirements
 
-| Platform | Minimum Version |
-|----------|----------------|
-| Flutter  | 3.0.0          |
-| Dart     | 3.0.0          |
-| Android  | SDK 21 (5.0)   |
-| iOS      | 12.0           |
+| | Version |
+|---|---|
+| Flutter | 3.32+ |
+| `firebase_core` | 3.x – 5.x |
+| `firebase_messaging` | 15.x – 17.x |
+| `flutter_local_notifications` | 20.x – 23.x |
+
+With the latest Firebase packages the iOS deployment target must be 15.0 or higher.
+
+Newer releases of those dependencies raise the Flutter, Android and iOS minimums. In particular `flutter_local_notifications` 23 needs `compileSdk 37` and Android Gradle Plugin 9; pin `^22.0.0` in your app if you are not there yet.
 
 ---
 
 ## Installation
 
-Add to your `pubspec.yaml`:
+The package is not on pub.dev yet, so depend on the repository:
 
 ```yaml
 dependencies:
-  flutter_fcm_notifications: ^1.0.0
-
-  # Peer dependencies
-  firebase_core: ^2.24.2
-  firebase_messaging: ^14.7.10
-  provider: ^6.1.1
-```
-
-```bash
-flutter pub get
+  flutter_fcm_notifications:
+    git:
+      url: https://github.com/ulililzam/flutter_fcm_notifications.git
+  firebase_core: '>=3.0.0 <6.0.0'
+  firebase_messaging: '>=15.0.0 <18.0.0'
 ```
 
 ---
@@ -71,7 +70,7 @@ flutterfire configure
 ### 3. Android
 
 1. Place `google-services.json` in `android/app/`
-2. Root `android/build.gradle.kts`:
+2. Declare the Google services plugin in `android/settings.gradle.kts`:
 
 ```kotlin
 plugins {
@@ -79,23 +78,28 @@ plugins {
 }
 ```
 
-3. App `android/app/build.gradle.kts`:
+3. In `android/app/build.gradle.kts`, apply it and enable core library desugaring (required by `flutter_local_notifications`):
 
 ```kotlin
 plugins {
-    id("com.android.application")
-    id("kotlin-android")
-    id("dev.flutter.flutter-gradle-plugin")
+    // ...
     id("com.google.gms.google-services")
+}
+
+android {
+    compileOptions {
+        isCoreLibraryDesugaringEnabled = true
+    }
+}
+
+dependencies {
+    coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")
 }
 ```
 
-4. `android/app/src/main/AndroidManifest.xml`:
+4. In `AndroidManifest.xml`, make system-displayed pushes use the high-importance channel:
 
 ```xml
-<uses-permission android:name="android.permission.INTERNET"/>
-<uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
-
 <application ...>
     <meta-data
         android:name="com.google.firebase.messaging.default_notification_channel_id"
@@ -105,10 +109,14 @@ plugins {
 
 ### 4. iOS
 
-1. Place `GoogleService-Info.plist` in `ios/Runner/` (drag into Xcode so it's bundled correctly)
-2. In Xcode, select target **Runner** → **Signing & Capabilities** → add:
-   - `Push Notifications`
-   - `Background Modes` → check `Remote notifications`
+1. Add `GoogleService-Info.plist` to `ios/Runner/` through Xcode, so it is bundled
+2. Target **Runner** → **Signing & Capabilities**: add `Push Notifications`, and `Background Modes` → `Remote notifications`
+3. Upload your APNs key in Firebase Console
+4. To receive taps on local notifications, add this to `application(_:didFinishLaunchingWithOptions:)` in `AppDelegate.swift`:
+
+```swift
+UNUserNotificationCenter.current().delegate = self as? UNUserNotificationCenterDelegate
+```
 
 ---
 
@@ -119,38 +127,34 @@ import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_fcm_notifications/flutter_fcm_notifications.dart';
-import 'package:provider/provider.dart';
-import 'firebase_options.dart';
+import 'package:provider/provider.dart'; // optional, add it to your app
 
 // Must be a top-level function
 @pragma('vm:entry-point')
 Future<void> _backgroundHandler(RemoteMessage message) async {
-  await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
-  await FcmSetupService.showLocalNotification(message);
+  await Firebase.initializeApp();
+  await FcmSetupService.handleBackgroundMessage(message);
 }
 
-void main() async {
+Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
+  await Firebase.initializeApp();
 
   final manager = NotificationManager(
     config: NotificationConfig.english, // or .indonesian, .dark, or custom
   );
-  await manager.initialize();
-
   await FcmSetupService.initialize(
     manager,
     backgroundHandler: _backgroundHandler,
   );
 
   runApp(
-    ChangeNotifierProvider.value(
-      value: manager,
-      child: const MyApp(),
-    ),
+    ChangeNotifierProvider.value(value: manager, child: const MyApp()),
   );
 }
 ```
+
+`onMessageOpenedApp` can fire before `runApp` on a cold start. If you navigate from it, wait for the first frame, as the [example](example/lib/main.dart) does.
 
 ### Notification Bell with Badge
 
@@ -200,6 +204,7 @@ The recommended way to set up the entire FCM stack in one call.
 await FcmSetupService.initialize(
   manager,
   backgroundHandler: _backgroundHandler,
+  requestPermission: true, // false to ask at a moment of your choice
   androidIconName: '@mipmap/ic_launcher',
   channelId: 'high_importance_channel',
   channelName: 'High Importance Notifications',
@@ -210,11 +215,10 @@ await FcmSetupService.initialize(
 );
 ```
 
-Show a local notification manually (useful inside background handlers):
-
-```dart
-await FcmSetupService.showLocalNotification(message);
-```
+| Method | Use |
+|--------|-----|
+| `handleBackgroundMessage(message)` | In your background handler: stores the message and shows it if the system won't |
+| `showLocalNotification(message)` | Display a message yourself |
 
 ### NotificationManager
 
@@ -228,7 +232,8 @@ A `ChangeNotifier` that manages the notification lifecycle.
 
 | Method | Description |
 |--------|-------------|
-| `initialize()` | Load persisted data. Call once before use. |
+| `initialize()` | Load persisted data. Safe to call more than once. |
+| `reload()` | Re-read storage (done automatically on resume) |
 | `addNotification(RemoteMessage)` | Store a new notification from FCM |
 | `markAsRead(String messageId)` | Mark one notification as read |
 | `markAllAsRead()` | Mark all notifications as read |
@@ -241,8 +246,8 @@ Immutable model auto-created from `RemoteMessage`.
 
 | Field | Type | Source |
 |-------|------|--------|
-| `title` | `String` | `notification.title` |
-| `body` | `String` | `notification.body` |
+| `title` | `String` | `notification.title` or `data['title']` |
+| `body` | `String` | `notification.body` or `data['body']` |
 | `timestamp` | `DateTime` | Time received |
 | `messageId` | `String` | Firebase ID or UUID fallback |
 | `isRead` | `bool` | Read status |
@@ -394,26 +399,30 @@ await admin.messaging().send({
 
 ---
 
-## Advanced: Manual Setup (without FcmSetupService)
+## Advanced: Manual Setup
 
-If you need full control over the FCM lifecycle:
+Without `FcmSetupService`, feed the manager yourself:
 
 ```dart
-FirebaseMessaging.onMessage.listen((message) {
-  manager.addNotification(message);
-});
-
-FirebaseMessaging.onMessageOpenedApp.listen((message) {
-  manager.addNotification(message);
-});
+FirebaseMessaging.onMessage.listen(manager.addNotification);
+FirebaseMessaging.onMessageOpenedApp.listen(manager.addNotification);
 
 final initialMessage = await FirebaseMessaging.instance.getInitialMessage();
 if (initialMessage != null) {
   await manager.addNotification(initialMessage);
 }
-
-FirebaseMessaging.onBackgroundMessage(_backgroundHandler);
 ```
+
+Store background messages by calling `FcmSetupService.handleBackgroundMessage` from your handler.
+
+---
+
+## Behavior and Limitations
+
+- Silent data messages (no `title`, no `body`) are not listed or shown.
+- On iOS the background handler runs only for messages sent with `content-available: true`. Others reach the inbox only when the user taps them.
+- Images appear in system notifications on iOS only if your app has a Notification Service Extension.
+- History is kept in `SharedPreferences`, unencrypted. Don't send secrets in push payloads.
 
 ---
 
@@ -421,34 +430,21 @@ FirebaseMessaging.onBackgroundMessage(_backgroundHandler);
 
 ```
 lib/
-├── flutter_fcm_notifications.dart        # Barrel export
+├── flutter_fcm_notifications.dart   # Public exports
 └── src/
-    ├── config/
-    │   └── notification_config.dart      # 30+ customizable properties
-    ├── managers/
-    │   └── notification_manager.dart     # ChangeNotifier + persistence
-    ├── models/
-    │   └── notification_item.dart        # Immutable model + JSON serialization
-    ├── screens/
-    │   └── notification_screen.dart      # Full notification list UI
-    ├── services/
-    │   └── fcm_setup_service.dart        # One-call FCM + local notifications
-    └── widgets/
-        ├── notification_card.dart        # Card with image support
-        └── empty_state_widget.dart       # Empty state
+    ├── config/     # NotificationConfig
+    ├── managers/   # NotificationManager: state and persistence
+    ├── models/     # NotificationItem
+    ├── screens/    # NotificationScreen
+    ├── services/   # FcmSetupService
+    └── widgets/    # Card and empty state
 ```
 
 ---
 
 ## Contributing
 
-Contributions are welcome. Please open an issue first to discuss what you'd like to change.
-
-1. Fork the repository
-2. Create your feature branch (`git checkout -b feature/my-feature`)
-3. Commit your changes (`git commit -m 'Add my feature'`)
-4. Push to the branch (`git push origin feature/my-feature`)
-5. Open a Pull Request
+See [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ---
 
