@@ -5,10 +5,7 @@ import '../config/notification_config.dart';
 class EmptyStateWidget extends StatelessWidget {
   final NotificationConfig config;
 
-  const EmptyStateWidget({
-    super.key,
-    required this.config,
-  });
+  const EmptyStateWidget({super.key, required this.config});
 
   @override
   Widget build(BuildContext context) {

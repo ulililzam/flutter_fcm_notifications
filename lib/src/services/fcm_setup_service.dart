@@ -95,7 +95,8 @@ class FcmSetupService {
     // ── Android notification channel ──────────────────────────────────────
     await localNotificationsPlugin
         .resolvePlatformSpecificImplementation<
-            AndroidFlutterLocalNotificationsPlugin>()
+          AndroidFlutterLocalNotificationsPlugin
+        >()
         ?.createNotificationChannel(
           AndroidNotificationChannel(
             channelId,
@@ -108,10 +109,10 @@ class FcmSetupService {
     // ── iOS foreground display options ────────────────────────────────────
     await FirebaseMessaging.instance
         .setForegroundNotificationPresentationOptions(
-      alert: true,
-      badge: true,
-      sound: true,
-    );
+          alert: true,
+          badge: true,
+          sound: true,
+        );
 
     // Not awaited: the system dialog must not delay `runApp`.
     if (requestPermission) {
@@ -129,45 +130,51 @@ class FcmSetupService {
     }
     _subscriptions
       ..clear()
-      ..add(FirebaseMessaging.onMessage.listen((message) {
-        debugPrint(
-          '[FcmSetupService] foreground message — id: ${message.messageId}',
-        );
-        unawaited(manager.addNotification(message));
-        if (shouldShowInForeground(message, defaultTargetPlatform)) {
-          unawaited(showLocalNotification(
-            message,
-            channelId: channelId,
-            channelName: channelName,
-            channelDescription: channelDescription,
-          ));
-        }
-        onForegroundMessage?.call(message);
-      }))
-      ..add(FirebaseMessaging.onMessageOpenedApp.listen((message) {
-        debugPrint(
-          '[FcmSetupService] notification opened app — id: ${message.messageId}',
-        );
-        unawaited(manager.addNotification(message));
-        onMessageOpenedApp?.call(message);
-      }));
+      ..add(
+        FirebaseMessaging.onMessage.listen((message) {
+          debugPrint(
+            '[FcmSetupService] foreground message — id: ${message.messageId}',
+          );
+          unawaited(manager.addNotification(message));
+          if (shouldShowInForeground(message, defaultTargetPlatform)) {
+            unawaited(
+              showLocalNotification(
+                message,
+                channelId: channelId,
+                channelName: channelName,
+                channelDescription: channelDescription,
+              ),
+            );
+          }
+          onForegroundMessage?.call(message);
+        }),
+      )
+      ..add(
+        FirebaseMessaging.onMessageOpenedApp.listen((message) {
+          debugPrint(
+            '[FcmSetupService] notification opened app — id: ${message.messageId}',
+          );
+          unawaited(manager.addNotification(message));
+          onMessageOpenedApp?.call(message);
+        }),
+      );
 
     // Pick up what the background handler stored while the app was away.
     _lifecycleListener?.dispose();
-    _lifecycleListener =
-        AppLifecycleListener(onResume: () => unawaited(manager.reload()));
+    _lifecycleListener = AppLifecycleListener(
+      onResume: () => unawaited(manager.reload()),
+    );
 
     // ── Cold start: tapped a local notification ──────────────────────────
-    final launch =
-        await localNotificationsPlugin.getNotificationAppLaunchDetails();
+    final launch = await localNotificationsPlugin
+        .getNotificationAppLaunchDetails();
     final response = launch?.notificationResponse;
     if ((launch?.didNotificationLaunchApp ?? false) && response != null) {
       onNotificationResponse?.call(response);
     }
 
     // ── Cold start: tapped an FCM notification ───────────────────────────
-    final initialMessage =
-        await FirebaseMessaging.instance.getInitialMessage();
+    final initialMessage = await FirebaseMessaging.instance.getInitialMessage();
     if (initialMessage != null) {
       debugPrint(
         '[FcmSetupService] initial message (cold start) — '
@@ -232,8 +239,8 @@ class FcmSetupService {
     final imageUrl = item.imageUrl;
     final image =
         imageUrl != null && defaultTargetPlatform == TargetPlatform.android
-            ? await _downloadImage(imageUrl)
-            : null;
+        ? await _downloadImage(imageUrl)
+        : null;
 
     final androidDetails = AndroidNotificationDetails(
       channelId,
@@ -261,8 +268,10 @@ class FcmSetupService {
       id: (message.messageId?.hashCode ?? message.hashCode) & 0x7fffffff,
       title: item.title,
       body: item.body,
-      notificationDetails:
-          NotificationDetails(android: androidDetails, iOS: iosDetails),
+      notificationDetails: NotificationDetails(
+        android: androidDetails,
+        iOS: iosDetails,
+      ),
       payload: message.messageId,
     );
   }
@@ -326,8 +335,7 @@ class FcmSetupService {
           if (bytes.length > _maxImageBytes) return null;
         }
         return bytes.takeBytes();
-      }()
-          .timeout(const Duration(seconds: 10));
+      }().timeout(const Duration(seconds: 10));
     } catch (e) {
       debugPrint('[FcmSetupService] image download failed: $e');
       return null;

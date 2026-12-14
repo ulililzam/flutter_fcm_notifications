@@ -74,7 +74,8 @@ class NotificationItem {
     final android = message.notification?.android;
     final data = message.data;
     return NotificationItem(
-      title: message.notification?.title ??
+      title:
+          message.notification?.title ??
           data['title']?.toString() ??
           'New Message',
       // Never fall back to the raw payload: it can hold internal ids/tokens.
@@ -123,18 +124,18 @@ class NotificationItem {
 
   /// Serialises this item to JSON for persistence.
   Map<String, dynamic> toJson() => {
-        'title': title,
-        'body': body,
-        'timestamp': timestamp.toIso8601String(),
-        'messageId': messageId,
-        'isRead': isRead,
-        'data': data,
-        'imageUrl': imageUrl,
-        'clickAction': clickAction,
-        'channelId': channelId,
-        'tag': tag,
-        'color': color,
-      };
+    'title': title,
+    'body': body,
+    'timestamp': timestamp.toIso8601String(),
+    'messageId': messageId,
+    'isRead': isRead,
+    'data': data,
+    'imageUrl': imageUrl,
+    'clickAction': clickAction,
+    'channelId': channelId,
+    'tag': tag,
+    'color': color,
+  };
 
   /// Deserialises a [NotificationItem] from a JSON map.
   factory NotificationItem.fromJson(Map<String, dynamic> json) {

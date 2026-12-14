@@ -157,7 +157,8 @@ class NotificationConfig {
       primaryColor: primaryColor ?? this.primaryColor,
       backgroundColor: backgroundColor ?? this.backgroundColor,
       cardBackgroundColor: cardBackgroundColor ?? this.cardBackgroundColor,
-      unreadCardBackgroundColor: unreadCardBackgroundColor ?? this.unreadCardBackgroundColor,
+      unreadCardBackgroundColor:
+          unreadCardBackgroundColor ?? this.unreadCardBackgroundColor,
       titleTextColor: titleTextColor ?? this.titleTextColor,
       bodyTextColor: bodyTextColor ?? this.bodyTextColor,
       secondaryTextColor: secondaryTextColor ?? this.secondaryTextColor,
@@ -169,7 +170,8 @@ class NotificationConfig {
       allNotificationsText: allNotificationsText ?? this.allNotificationsText,
       unreadFilterText: unreadFilterText ?? this.unreadFilterText,
       noNotificationsTitle: noNotificationsTitle ?? this.noNotificationsTitle,
-      noNotificationsSubtitle: noNotificationsSubtitle ?? this.noNotificationsSubtitle,
+      noNotificationsSubtitle:
+          noNotificationsSubtitle ?? this.noNotificationsSubtitle,
       todayLabel: todayLabel ?? this.todayLabel,
       yesterdayLabel: yesterdayLabel ?? this.yesterdayLabel,
       appBarTitle: appBarTitle ?? this.appBarTitle,
@@ -178,7 +180,8 @@ class NotificationConfig {
       cardBorderRadius: cardBorderRadius ?? this.cardBorderRadius,
       emptyStateIcon: emptyStateIcon ?? this.emptyStateIcon,
       emptyStateIconSize: emptyStateIconSize ?? this.emptyStateIconSize,
-      emptyStateIconBackgroundColor: emptyStateIconBackgroundColor ?? this.emptyStateIconBackgroundColor,
+      emptyStateIconBackgroundColor:
+          emptyStateIconBackgroundColor ?? this.emptyStateIconBackgroundColor,
       emptyStateIconColor: emptyStateIconColor ?? this.emptyStateIconColor,
       onNotificationTap: onNotificationTap ?? this.onNotificationTap,
     );

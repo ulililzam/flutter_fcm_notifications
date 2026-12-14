@@ -33,17 +33,10 @@ class NotificationCard extends StatelessWidget {
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 300),
         curve: Curves.easeInOut,
-        margin: const EdgeInsets.only(
-          left: 16,
-          right: 16,
-          bottom: 6,
-        ),
-        padding: const EdgeInsets.symmetric(
-          horizontal: 16,
-          vertical: 12,
-        ),
+        margin: const EdgeInsets.only(left: 16, right: 16, bottom: 6),
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
         decoration: BoxDecoration(
-          color: isUnread 
+          color: isUnread
               ? config.unreadCardBackgroundColor
               : config.cardBackgroundColor,
           borderRadius: BorderRadius.circular(config.cardBorderRadius),
@@ -78,8 +71,8 @@ class NotificationCard extends StatelessWidget {
                           notification.title,
                           style: TextStyle(
                             fontSize: 14,
-                            fontWeight: isUnread 
-                                ? FontWeight.w600 
+                            fontWeight: isUnread
+                                ? FontWeight.w600
                                 : FontWeight.w400,
                             color: config.titleTextColor,
                             letterSpacing: -0.2,
@@ -91,8 +84,8 @@ class NotificationCard extends StatelessWidget {
                         _formatTime(notification.timestamp),
                         style: TextStyle(
                           fontSize: 11,
-                          fontWeight: isUnread 
-                              ? FontWeight.w500 
+                          fontWeight: isUnread
+                              ? FontWeight.w500
                               : FontWeight.w400,
                           color: config.secondaryTextColor,
                           letterSpacing: -0.08,
@@ -134,7 +127,7 @@ class NotificationCard extends StatelessWidget {
                               child: CircularProgressIndicator(
                                 value: progress.expectedTotalBytes != null
                                     ? progress.cumulativeBytesLoaded /
-                                        progress.expectedTotalBytes!
+                                          progress.expectedTotalBytes!
                                     : null,
                                 strokeWidth: 2,
                               ),

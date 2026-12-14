@@ -13,11 +13,7 @@ class NotificationScreen extends StatefulWidget {
   final NotificationManager manager;
   final NotificationConfig? config;
 
-  const NotificationScreen({
-    super.key,
-    required this.manager,
-    this.config,
-  });
+  const NotificationScreen({super.key, required this.manager, this.config});
 
   @override
   State<NotificationScreen> createState() => _NotificationScreenState();
@@ -86,8 +82,10 @@ class _NotificationScreenState extends State<NotificationScreen> {
           dateKey =
               '${_config.yesterdayLabel}, ${DateFormat('d MMMM', _config.locale).format(notification.timestamp)}';
         } else {
-          dateKey = DateFormat('d MMMM yyyy', _config.locale)
-              .format(notification.timestamp);
+          dateKey = DateFormat(
+            'd MMMM yyyy',
+            _config.locale,
+          ).format(notification.timestamp);
         }
       } catch (e) {
         dateKey = _config.appBarTitle;
@@ -158,15 +156,21 @@ class _NotificationScreenState extends State<NotificationScreen> {
                   children: [
                     Icon(
                       Icons.notifications,
-                      color: _filter == 'all' ? _config.primaryColor : Colors.grey,
+                      color: _filter == 'all'
+                          ? _config.primaryColor
+                          : Colors.grey,
                       size: 20,
                     ),
                     const SizedBox(width: 12),
                     Text(
                       _config.allNotificationsText,
                       style: TextStyle(
-                        color: _filter == 'all' ? _config.primaryColor : _config.titleTextColor,
-                        fontWeight: _filter == 'all' ? FontWeight.w600 : FontWeight.w400,
+                        color: _filter == 'all'
+                            ? _config.primaryColor
+                            : _config.titleTextColor,
+                        fontWeight: _filter == 'all'
+                            ? FontWeight.w600
+                            : FontWeight.w400,
                       ),
                     ),
                   ],
@@ -178,15 +182,21 @@ class _NotificationScreenState extends State<NotificationScreen> {
                   children: [
                     Icon(
                       Icons.circle,
-                      color: _filter == 'unread' ? _config.primaryColor : Colors.grey,
+                      color: _filter == 'unread'
+                          ? _config.primaryColor
+                          : Colors.grey,
                       size: 20,
                     ),
                     const SizedBox(width: 12),
                     Text(
                       _config.unreadFilterText,
                       style: TextStyle(
-                        color: _filter == 'unread' ? _config.primaryColor : _config.titleTextColor,
-                        fontWeight: _filter == 'unread' ? FontWeight.w600 : FontWeight.w400,
+                        color: _filter == 'unread'
+                            ? _config.primaryColor
+                            : _config.titleTextColor,
+                        fontWeight: _filter == 'unread'
+                            ? FontWeight.w600
+                            : FontWeight.w400,
                       ),
                     ),
                   ],
@@ -209,7 +219,10 @@ class _NotificationScreenState extends State<NotificationScreen> {
                   TextButton(
                     onPressed: _markAllAsRead,
                     style: TextButton.styleFrom(
-                      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 16,
+                        vertical: 8,
+                      ),
                     ),
                     child: Text(
                       _config.markAllReadText,
@@ -238,16 +251,16 @@ class _NotificationScreenState extends State<NotificationScreen> {
     );
   }
 
-  Widget _buildNotificationsList(Map<String, List<NotificationItem>> groupedNotifications) {
+  Widget _buildNotificationsList(
+    Map<String, List<NotificationItem>> groupedNotifications,
+  ) {
     if (widget.manager.notifications.isEmpty) {
       return LayoutBuilder(
         builder: (context, constraints) {
           return SingleChildScrollView(
             physics: const AlwaysScrollableScrollPhysics(),
             child: ConstrainedBox(
-              constraints: BoxConstraints(
-                minHeight: constraints.maxHeight,
-              ),
+              constraints: BoxConstraints(minHeight: constraints.maxHeight),
               child: EmptyStateWidget(config: _config),
             ),
           );

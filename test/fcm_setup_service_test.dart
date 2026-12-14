@@ -28,9 +28,9 @@ void main() {
     calls.clear();
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(_channel, (call) async {
-      calls.add(call);
-      return call.method == 'initialize' ? true : null;
-    });
+          calls.add(call);
+          return call.method == 'initialize' ? true : null;
+        });
   });
 
   tearDown(() => debugDefaultTargetPlatformOverride = null);

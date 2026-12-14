@@ -25,8 +25,9 @@ NotificationItem makeItem({
 
 Map<String, dynamic> stored(String id) => makeItem(id: id).toJson();
 
-void seed(List<Object> entries) => SharedPreferences.setMockInitialValues(
-    {'fcm_notifications': jsonEncode(entries)});
+void seed(List<Object> entries) => SharedPreferences.setMockInitialValues({
+  'fcm_notifications': jsonEncode(entries),
+});
 
 List<String> ids(NotificationManager manager) =>
     manager.notifications.map((n) => n.messageId).toList();
@@ -80,8 +81,10 @@ void main() {
       expect(restored.title, item.title);
       expect(restored.body, item.body);
       expect(restored.isRead, item.isRead);
-      expect(restored.timestamp.toIso8601String(),
-          item.timestamp.toIso8601String());
+      expect(
+        restored.timestamp.toIso8601String(),
+        item.timestamp.toIso8601String(),
+      );
     });
 
     test('fromJson handles isRead=true', () {
@@ -159,14 +162,20 @@ void main() {
       final manager = NotificationManager();
       await Future.wait([
         manager.initialize(),
-        manager.addNotification(const RemoteMessage(messageId: 'new', data: {'title': 'T'})),
+        manager.addNotification(
+          const RemoteMessage(messageId: 'new', data: {'title': 'T'}),
+        ),
       ]);
       expect(ids(manager), ['new', 'old-1', 'old-2']);
       manager.dispose();
     });
 
     test('a corrupt entry does not wipe the rest', () async {
-      seed([stored('ok-1'), {'title': null}, stored('ok-2')]);
+      seed([
+        stored('ok-1'),
+        {'title': null},
+        stored('ok-2'),
+      ]);
       final manager = NotificationManager();
       await manager.initialize();
       expect(ids(manager), ['ok-1', 'ok-2']);
@@ -178,17 +187,21 @@ void main() {
       final manager = NotificationManager(
         config: const NotificationConfig(maxNotifications: 3),
       );
-      await manager.addNotification(const RemoteMessage(messageId: 'new', data: {'title': 'T'}));
+      await manager.addNotification(
+        const RemoteMessage(messageId: 'new', data: {'title': 'T'}),
+      );
       expect(ids(manager), ['new', 'id-0', 'id-1']);
       manager.dispose();
     });
 
     test('data-only message never exposes the raw payload', () async {
       final manager = NotificationManager();
-      await manager.addNotification(const RemoteMessage(
-        messageId: 'd',
-        data: {'token': 'secret', 'title': 'Sync'},
-      ));
+      await manager.addNotification(
+        const RemoteMessage(
+          messageId: 'd',
+          data: {'token': 'secret', 'title': 'Sync'},
+        ),
+      );
       expect(manager.notifications.single.title, 'Sync');
       expect(manager.notifications.single.body, isEmpty);
       manager.dispose();
@@ -222,10 +235,12 @@ void main() {
       await manager.initialize();
 
       seed([stored('from-background')]);
-      await manager.addNotification(const RemoteMessage(
-        messageId: 'new',
-        notification: RemoteNotification(title: 'T'),
-      ));
+      await manager.addNotification(
+        const RemoteMessage(
+          messageId: 'new',
+          notification: RemoteNotification(title: 'T'),
+        ),
+      );
 
       expect(ids(manager), ['new', 'from-background']);
       manager.dispose();
@@ -270,7 +285,7 @@ void main() {
       SharedPreferences.setMockInitialValues({
         'fcm_notifications':
             '[{"title":"A","body":"","timestamp":"2025-01-01T10:00:00.000","messageId":"id-1","isRead":false,"data":null},'
-                '{"title":"B","body":"","timestamp":"2025-01-01T11:00:00.000","messageId":"id-2","isRead":false,"data":null}]',
+            '{"title":"B","body":"","timestamp":"2025-01-01T11:00:00.000","messageId":"id-2","isRead":false,"data":null}]',
       });
 
       final manager = NotificationManager();
@@ -306,7 +321,7 @@ void main() {
       SharedPreferences.setMockInitialValues({
         'fcm_notifications':
             '[{"title":"A","body":"","timestamp":"2025-01-01T10:00:00.000","messageId":"id-1","isRead":false,"data":null},'
-                '{"title":"B","body":"","timestamp":"2025-01-01T11:00:00.000","messageId":"id-2","isRead":false,"data":null}]',
+            '{"title":"B","body":"","timestamp":"2025-01-01T11:00:00.000","messageId":"id-2","isRead":false,"data":null}]',
       });
 
       final manager = NotificationManager();
@@ -370,4 +385,3 @@ void main() {
     });
   });
 }
-

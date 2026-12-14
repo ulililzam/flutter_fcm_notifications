@@ -96,9 +96,9 @@ class _HomePageState extends State<HomePage> {
 
   void _copyToken() {
     Clipboard.setData(ClipboardData(text: _token!));
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('FCM token copied')),
-    );
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(const SnackBar(content: Text('FCM token copied')));
   }
 
   @override
