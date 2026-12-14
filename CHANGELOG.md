@@ -5,6 +5,16 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.0.0] - 2026-12-14
+
+### Changed
+- **Breaking:** now a pure Dart package; the unused native code and platform channel are gone
+- **Breaking:** requires `firebase_core` 3+, `firebase_messaging` 15+, `flutter_local_notifications` 20+ and Flutter 3.32+
+- The example app is built on `FcmSetupService`
+
+### Removed
+- Unused `provider` dependency (add it to your app if you use it)
+
 ## [1.1.0] - 2026-12-14
 
 ### Added

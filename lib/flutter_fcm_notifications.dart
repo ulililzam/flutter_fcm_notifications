@@ -1,4 +1,5 @@
-library flutter_fcm_notifications;
+/// Persistent notification inbox and one-call FCM setup.
+library;
 
 export 'src/config/notification_config.dart';
 export 'src/managers/notification_manager.dart';

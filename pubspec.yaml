@@ -1,50 +1,37 @@
 name: flutter_fcm_notifications
-description: A production-ready Flutter plugin for Firebase Cloud Messaging with beautiful UI and customizable notifications management.
-version: 1.1.0
+description: Persistent notification inbox and one-call setup for Firebase Cloud Messaging on Android and iOS.
+version: 2.0.0
 homepage: https://github.com/ulililzam/flutter_fcm_notifications
 repository: https://github.com/ulililzam/flutter_fcm_notifications
+issue_tracker: https://github.com/ulililzam/flutter_fcm_notifications/issues
+topics:
+  - firebase
+  - notifications
+  - fcm
+  - push-notifications
 
 environment:
-  sdk: '>=3.1.0 <4.0.0'
-  flutter: '>=3.13.0'
+  sdk: ^3.8.0
+  flutter: '>=3.32.0'
+
+platforms:
+  android:
+  ios:
 
 dependencies:
   flutter:
     sdk: flutter
-  
-  # Firebase dependencies
-  firebase_core: ^2.24.2
-  firebase_messaging: ^14.7.10
-  
-  # Local notifications
-  flutter_local_notifications: ^17.0.0
-  
-  # State management
-  provider: ^6.1.1
-  
-  # Storage
-  shared_preferences: ^2.2.2
-  
-  # Internationalization
-  intl: ^0.19.0
-  
-  # Unique ID generation (fallback for null messageId)
-  uuid: ^4.4.0
-
-  # Plugin platform interface
-  plugin_platform_interface: ^2.1.8
+  firebase_core: '>=3.0.0 <6.0.0'
+  firebase_messaging: '>=15.0.0 <18.0.0'
+  flutter_local_notifications: '>=20.0.0 <24.0.0'
+  intl: ^0.20.2
+  shared_preferences: ^2.5.0
+  uuid: ^4.5.0
 
 dev_dependencies:
   flutter_test:
     sdk: flutter
-  flutter_lints: ^3.0.0
+  flutter_lints: ^6.0.0
 
 flutter:
-  plugin:
-    platforms:
-      android:
-        package: com.example.flutter_fcm_notifications
-        pluginClass: FlutterFcmNotificationsPlugin
-      ios:
-        pluginClass: FlutterFcmNotificationsPlugin
   uses-material-design: true

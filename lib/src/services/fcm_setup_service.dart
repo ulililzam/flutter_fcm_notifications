@@ -258,10 +258,11 @@ class FcmSetupService {
 
     await localNotificationsPlugin.show(
       // Android ids are 32-bit; the same message replaces itself.
-      (message.messageId?.hashCode ?? message.hashCode) & 0x7fffffff,
-      item.title,
-      item.body,
-      NotificationDetails(android: androidDetails, iOS: iosDetails),
+      id: (message.messageId?.hashCode ?? message.hashCode) & 0x7fffffff,
+      title: item.title,
+      body: item.body,
+      notificationDetails:
+          NotificationDetails(android: androidDetails, iOS: iosDetails),
       payload: message.messageId,
     );
   }
@@ -295,7 +296,7 @@ class FcmSetupService {
     );
 
     await localNotificationsPlugin.initialize(
-      InitializationSettings(
+      settings: InitializationSettings(
         android: AndroidInitializationSettings(androidIconName),
         iOS: darwinSettings,
         macOS: darwinSettings,

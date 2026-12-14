@@ -3,8 +3,11 @@ plugins {
     id("kotlin-android")
     // The Flutter Gradle Plugin must be applied after the Android and Kotlin Gradle plugins.
     id("dev.flutter.flutter-gradle-plugin")
-    // Apply Google services plugin — membaca google-services.json
-    id("com.google.gms.google-services")
+}
+
+// Applied only when the config file is there, so a fresh clone still builds.
+if (file("google-services.json").exists()) {
+    apply(plugin = "com.google.gms.google-services")
 }
 
 android {
